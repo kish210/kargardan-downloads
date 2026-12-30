@@ -1,0 +1,91 @@
+# کارگردان — پاک‌سازی خودکار فایل‌های قدیمی‌تر از ۶۰ روز
+#
+# هر فایل (asset) در Releases این مخزن از زمان آپلود ۶۰ روز اعتبار دارد. این ورک‌فلو هر روز
+# اجرا می‌شود، فایل‌های قدیمی‌تر از ۶۰ روز را حذف می‌کند و اگر ریلیزی بدون فایل بماند، آن ریلیز و
+# تگش را هم پاک می‌کند. اجرای دستی (workflow_dispatch) با ورودی days هم ممکن است.
+#
+# نکته: در مخزن‌های عمومی، GitHub ورک‌فلوهای زمان‌بندی‌شده را بعد از ۶۰ روز بی‌فعالیتی
+# غیرفعال می‌کند؛ برای همین این ورک‌فلو در هر اجرا فایل کوچک .keepalive را به‌روزرسانی و
+# کامیت می‌کند تا زمان‌بندی فعال بماند.
+
+name: Prune downloads older than 60 days
+
+on:
+  schedule:
+    - cron: '17 3 * * *'   # هر روز ساعت ۳:۱۷ UTC
+  workflow_dispatch:
+    inputs:
+      days:
+        description: 'حداکثر عمر فایل به روز (پیش‌فرض ۶۰)'
+        required: false
+        default: '60'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prune-60d
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Delete release assets older than the limit
+        env:
+          MAX_DAYS: ${{ github.event.inputs.days || '60' }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$MAX_DAYS" =~ ^[0-9]+$ ]]; then echo "days must be a number"; exit 1; fi
+          cutoff=$(date -u -d "-${MAX_DAYS} days" +%Y-%m-%dT%H:%M:%SZ)
+          echo "Cutoff: $cutoff (assets created before this are deleted)"
+
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          mapfile -t rels < <(jq -r '.[] | [.id, .tag_name] | @tsv' "$RUNNER_TEMP/releases.json")
+
+          deleted_assets=0
+          deleted_releases=0
+          for line in "${rels[@]}"; do
+            rel_id="${line%%$'\t'*}"
+            tag="${line#*$'\t'}"
+            gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$rel_id/assets?per_page=100" > "$RUNNER_TEMP/assets.json"
+            mapfile -t old < <(jq -r --arg c "$cutoff" '.[] | select(.created_at < $c) | [.id, .name, .created_at] | @tsv' "$RUNNER_TEMP/assets.json")
+            for a in "${old[@]}"; do
+              aid="${a%%$'\t'*}"
+              rest="${a#*$'\t'}"
+              aname="${rest%%$'\t'*}"
+              created="${rest#*$'\t'}"
+              echo "Deleting asset $aname (id $aid, created $created) from release $tag"
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$aid"
+              deleted_assets=$((deleted_assets + 1))
+            done
+            remaining=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$rel_id/assets?per_page=100" | jq 'length')
+            if [ "$remaining" -eq 0 ]; then
+              echo "Release $tag has no assets left -> deleting release and tag"
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$rel_id"
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag" >/dev/null 2>&1 || true
+              deleted_releases=$((deleted_releases + 1))
+            fi
+          done
+
+          echo "Done. Deleted $deleted_assets asset(s) and $deleted_releases release(s)."
+          echo "### Prune result" >> "$GITHUB_STEP_SUMMARY"
+          echo "Deleted **$deleted_assets** asset(s) and **$deleted_releases** release(s) older than $MAX_DAYS days (cutoff $cutoff)." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Checkout (keep scheduled workflow alive)
+        uses: actions/checkout@v4
+
+      - name: Heartbeat commit (public-repo scheduled workflow keep-alive)
+        run: |
+          set -euo pipefail
+          printf 'last prune run: %s UTC\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > .keepalive
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .keepalive
+          if git diff --cached --quiet; then echo "no change"; else
+            git commit -m "chore: prune heartbeat [skip ci]"
+            git push
+          fi
