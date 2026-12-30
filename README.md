@@ -2,14 +2,14 @@
 
 این مخزن **فقط برای دانلود فایل‌های آمادهٔ کامپایل‌شده** است. سورس‌کد این‌جا نیست و منتشر نمی‌شود؛ فقط باینری‌های ساخته‌شده در بخش [Releases](../../releases) قرار می‌گیرند.
 
-## دانلود (نسخهٔ ۱٫۰٫۴)
+## دانلود (نسخهٔ ۱٫۰٫۵)
 
 | برنامه | فایل | حجم | SHA-256 |
 |---|---|---|---|
-| اندروید (اپ میزبان کامل — گوشی Master) | [kargardan-1.0.4.apk](../../releases/download/v1.0.4/kargardan-1.0.4.apk) | ۳۵٫۰ مگابایت | `791c4e2f16720a05eb4f060f44246f59f11a3e3ae688fc84aa39cb99fc08d85c` |
-| ویندوز ۱۰/۱۱ (اپ میزبان کامل — رایانهٔ Master) | [KargardanMaster-1.0.4-win-x64.zip](../../releases/download/v1.0.4/KargardanMaster-1.0.4-win-x64.zip) | ۳۷٫۲ مگابایت | `3ae7d819a65a55c071266279d659ca3c88b61952492efc575082ca1ad880e7bb` |
+| اندروید (اپ میزبان کامل — گوشی Master) | [kargardan-1.0.5.apk](../../releases/download/v1.0.5/kargardan-1.0.5.apk) | ۳۵٫۱ مگابایت | `ee136cc201554e4b30b4e5751da0534639b9842e75fce1346bcb1da321adb5ba` |
+| ویندوز ۱۰/۱۱ (اپ میزبان کامل — رایانهٔ Master) | [KargardanMaster-1.0.5-win-x64.zip](../../releases/download/v1.0.5/KargardanMaster-1.0.5-win-x64.zip) | ۳۷٫۳ مگابایت | `2ea3ffb73a8da8e95861d60f4e8b61b114be66705ba3160c54c7b7c872f8883a` |
 
-(لینک‌های مستقیم: `https://github.com/kish210/kargardan-downloads/releases/download/v1.0.4/<نام فایل>`)
+(لینک‌های مستقیم: `https://github.com/kish210/kargardan-downloads/releases/download/v1.0.5/<نام فایل>`)
 
 ### نصب سریع
 - **اندروید:** APK را روی گوشی Master نصب کنید ← باز کردن اپ «کارگردان» ← پنل کارگردان خودکار باز می‌شود. ۸ گوشی تصویربردار فقط با مرورگر (Chrome اندروید / Safari آیفون) به `https://<IP-گوشی-Master>:8443/cam` وصل می‌شوند.
